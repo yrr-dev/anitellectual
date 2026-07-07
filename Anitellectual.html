@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ani Intellectual — Anime News</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<link href="https://fonts.googleapis.com/css2?family=Afacad:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Afacad', sans-serif; background: #000000; color: #ffffff; overflow-x: hidden; }
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: #000; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.25); }
+
+  #bg-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+
+  .glass { background: rgba(255,255,255,0.02); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.05); }
+  .glass-strong { background: rgba(255,255,255,0.04); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.08); }
+
+  .white-text { color: #ffffff; }
+  .muted { color: rgba(255,255,255,0.4); }
+  .dim { color: rgba(255,255,255,0.2); }
+  .faint { color: rgba(255,255,255,0.1); }
+
+  .line-grad { height: 1px; background: linear-gradient(90deg, rgba(255,255,255,0.3), rgba(255,255,255,0.05), transparent); }
+
+  .card-hover { transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+  .card-hover:hover { transform: translateY(-5px); border-color: rgba(255,255,255,0.12); box-shadow: 0 20px 60px -15px rgba(255,255,255,0.05); }
+  .card-hover:hover .card-visual { transform: scale(1.05); }
+  .card-visual { transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+
+  .tag { font-size: 9px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; padding: 3px 8px; border-radius: 3px; }
+  .tag-hot { background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.15); }
+  .tag-new { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.7); border: 1px solid rgba(255,255,255,0.08); }
+  .tag-review { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.6); border: 1px solid rgba(255,255,255,0.1); }
+  .tag-manga { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.5); border: 1px solid rgba(255,255,255,0.07); }
+  .tag-industry { background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.45); border: 1px solid rgba(255,255,255,0.06); }
+
+  .nav-link { position: relative; transition: color 0.3s; }
+  .nav-link::after { content: ''; position: absolute; bottom: -4px; left: 0; width: 0; height: 1px; background: #fff; transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+  .nav-link:hover::after, .nav-link.active::after { width: 100%; }
+  .nav-link:hover, .nav-link.active { color: #ffffff; }
+
+  .pulse-dot { width: 6px; height: 6px; border-radius: 50%; background: #fff; position: relative; }
+  .pulse-dot::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; background: rgba(255,255,255,0.2); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); opacity: 0.5; } 50% { transform: scale(2); opacity: 0; } }
+
+  .fade-up { opacity: 0; transform: translateY(25px); transition: all 0.7s cubic-bezier(0.4, 0, 0.2, 1); }
+  .fade-up.visible { opacity: 1; transform: translateY(0); }
+
+  .ticker-wrap { overflow: hidden; white-space: nowrap; }
+  .ticker { display: inline-block; animation: ticker 45s linear infinite; }
+  .ticker:hover { animation-play-state: paused; }
+  @keyframes ticker { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+  .hero-visual { position: relative; overflow: hidden; border-radius: 12px; }
+
+  .sidebar-item { transition: all 0.3s; border-left: 1px solid transparent; }
+  .sidebar-item:hover { border-left-color: rgba(255,255,255,0.3); background: rgba(255,255,255,0.02); padding-left: 14px; }
+
+  .search-modal { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+  .search-modal.hidden { opacity: 0; pointer-events: none; transform: translateY(-10px) scale(0.98); }
+  .search-modal.visible { opacity: 1; pointer-events: all; transform: translateY(0) scale(1); }
+
+  .mobile-menu { transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+  .mobile-menu.hidden { opacity: 0; pointer-events: none; transform: translateX(100%); }
+  .mobile-menu.visible { opacity: 1; pointer-events: all; transform: translateX(0); }
+
+  .toast { position: fixed; bottom: 24px; right: 24px; z-index: 9999; padding: 12px 22px; border-radius: 8px; font-size: 13px; font-weight: 500; transform: translateY(100px); opacity: 0; transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  .category-btn { transition: all 0.3s; }
+  .category-btn:hover, .category-btn.active { background: rgba(255,255,255,0.08); color: #fff; border-color: rgba(255,255,255,0.2); }
+
+  /* Anime-style visual cards using CSS */
+  .anime-visual {
+    position: relative;
+    overflow: hidden;
+    background: #0a0a0a;
+  }
+  .anime-visual::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  .anime-visual .kanji-bg {
+    position: absolute;
+    font-size: 120px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.03);
+    right: -10px;
+    bottom: -20px;
+    line-height: 1;
+    z-index: 0;
+    user-select: none;
+  }
+  .anime-visual .kanji-bg-sm {
+    position: absolute;
+    font-size: 80px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.03);
+    right: -5px;
+    bottom: -15px;
+    line-height: 1;
+    z-index: 0;
+    user-select: none;
+  }
+  .anime-visual .lines {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 3px,
+      rgba(255,255,255,0.01) 3px,
+      rgba(255,255,255,0.01) 4px
+    );
+  }
+  .anime-visual .gradient-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+  }
+
+  /* Specific anime card backgrounds */
+  .vis-demon { background: linear-gradient(160deg, #0a0a0a 0%, #1a1a1a 40%, #0a0a0a 100%); }
+  .vis-demon .gradient-overlay { background: linear-gradient(to top, #000 0%, rgba(0,0,0,0.3) 50%, transparent 100%); }
+  .vis-chainsaw { background: linear-gradient(135deg, #111 0%, #1f1f1f 50%, #0d0d0d 100%); }
+  .vis-chainsaw .gradient-overlay { background: linear-gradient(to top, #000 0%, transparent 60%); }
+  .vis-jjk { background: linear-gradient(170deg, #0d0d0d 0%, #1c1c1c 60%, #0a0a0a 100%); }
+  .vis-jjk .gradient-overlay { background: linear-gradient(to top, #000 0%, transparent 50%); }
+  .vis-mappa { background: linear-gradient(140deg, #0f0f0f 0%, #222 50%, #0a0a0a 100%); }
+  .vis-mappa .gradient-overlay { background: linear-gradient(to top, #000 0%, transparent 55%); }
+  .vis-onepiece { background: linear-gradient(150deg, #0a0a0a 0%, #1a1a1a 45%, #111 100%); }
+  .vis-onepiece .gradient-overlay { background: linear-gradient(to top, #000 0%, transparent 60%); }
+  .vis-frieren { background: linear-gradient(165deg, #0e0e0e 0%, #1e1e1e 55%, #0a0a0a 100%); }
+  .vis-frieren .gradient-overlay { background: linear-gradient(to top, #000 0%, transparent 50%); }
+  .vis-oshinoko { background: linear-gradient(145deg, #0b0b0b 0%, #1d1d1d 50%, #090909 100%); }
+  .vis-oshinoko .gradient-overlay { background: linear-gradient(to top, #000 0%, transparent 55%); }
+  .vis-solo { background: linear-gradient(155deg, #0c0c0c 0%, #1b1b1b 50%, #0a0a0a 100%); }
+  .vis-solo .gradient-overlay { background: linear-gradient(to top, #000 0%, transparent 55%); }
+  .vis-dandadan { background: linear-gradient(130deg, #0a0a0a 0%, #202020 50%, #0a0a0a 100%); }
+  .vis-dandadan .gradient-overlay { background: linear-gradient(to top, #000 0%, transparent 55%); }
+  .vis-manga-1, .vis-manga-2, .vis-manga-3, .vis-manga-4 {
+    background: linear-gradient(160deg, #0e0e0e 0%, #1a1a1a 50%, #0a0a0a 100%);
+  }
+  .vis-manga-1 .gradient-overlay, .vis-manga-2 .gradient-overlay, .vis-manga-3 .gradient-overlay, .vis-manga-4 .gradient-overlay {
+    background: linear-gradient(to top, #000 0%, transparent 60%);
+  }
+  .vis-season-1, .vis-season-2, .vis-season-3, .vis-season-4, .vis-season-5 {
+    background: linear-gradient(160deg, #111 0%, #1a1a1a 50%, #0a0a0a 100%);
+  }
+
+  /* Geometric accents */
+  .geo-circle {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.05);
+    z-index: 1;
+  }
+  .geo-line {
+    position: absolute;
+    background: rgba(255,255,255,0.04);
+    z-index: 1;
+  }
+  .geo-cross::before, .geo-cross::after {
+    content: '';
+    position: absolute;
+    background: rgba(255,255,255,0.06);
+    z-index: 1;
+  }
+  .geo-cross::before { width: 1px; height: 20px; top: 50%; left: 50%; transform: translate(-50%,-50%); }
+  .geo-cross::after { width: 20px; height: 1px; top: 50%; left: 50%; transform: translate(-50%,-50%); }
+
+  .star-rating { color: rgba(255,255,255,0.7); }
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<!-- Search Modal -->
+<div id="searchModal" class="search-modal hidden fixed inset-0 z-50 flex items-start justify-center pt-24 px-4">
+  <div class="absolute inset-0 bg-black/85 backdrop-blur-sm" onclick="toggleSearch()"></div>
+  <div class="relative w-full max-w-2xl glass-strong rounded-xl p-6">
+    <div class="flex items-center gap-3 mb-4">
+      <i data-lucide="search" class="w-5 h-5 text-white/30"></i>
+      <input id="searchInput" type="text" placeholder="Search anime news, reviews, announcements..."
+        class="flex-1 bg-transparent text-white text-lg outline-none placeholder:text-white/20" oninput="handleSearch(this.value)">
+      <kbd class="text-[10px] text-white/20 border border-white/10 rounded px-2 py-0.5">ESC</kbd>
+    </div>
+    <div class="h-px bg-white/5 mb-4"></div>
+    <div id="searchResults" class="space-y-1 max-h-80 overflow-y-auto"></div>
+    <div id="searchEmpty" class="text-center py-8 text-white/20 text-sm">Start typing to search...</div>
+  </div>
+</div>
+
+<!-- Mobile Menu -->
+<div id="mobileMenu" class="mobile-menu hidden fixed inset-0 z-40 bg-black/98 backdrop-blur-xl">
+  <div class="flex flex-col h-full p-8">
+    <div class="flex justify-between items-center mb-16">
+      <span class="text-2xl font-bold tracking-tight">Ani Intellectual</span>
+      <button onclick="toggleMobile()" class="p-2"><i data-lucide="x" class="w-6 h-6"></i></button>
+    </div>
+    <nav class="flex flex-col gap-6 text-3xl font-bold tracking-tight">
+      <a href="#" class="text-white/60 hover:text-white transition-colors" onclick="toggleMobile()">Home</a>
+      <a href="#news" class="text-white/60 hover:text-white transition-colors" onclick="toggleMobile()">News</a>
+      <a href="#reviews" class="text-white/60 hover:text-white transition-colors" onclick="toggleMobile()">Reviews</a>
+      <a href="#seasonal" class="text-white/60 hover:text-white transition-colors" onclick="toggleMobile()">Seasonal</a>
+      <a href="#manga" class="text-white/60 hover:text-white transition-colors" onclick="toggleMobile()">Manga</a>
+    </nav>
+    <div class="mt-auto text-white/10 text-xs">© 2025 Ani Intellectual</div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast glass-strong text-white/80"></div>
+
+<!-- Main Container -->
+<div class="relative z-10 min-h-screen">
+
+  <!-- Ticker -->
+  <div class="border-b border-white/5 py-2">
+    <div class="ticker-wrap">
+      <div class="ticker">
+        <span class="inline-flex items-center gap-6 text-[11px] text-white/35 font-medium">
+          <span class="inline-flex items-center gap-2"><span class="pulse-dot"></span> Jujutsu Kaisen manga concludes after 4-year serialization</span>
+          <span class="text-white/10">◆</span>
+          <span>Chainsaw Man Season 2 confirmed for Fall 2025</span>
+          <span class="text-white/10">◆</span>
+          <span>Studio MAPPA reveals new original anime project</span>
+          <span class="text-white/10">◆</span>
+          <span>One Piece anime reaches Episode 1100</span>
+          <span class="text-white/10">◆</span>
+          <span>Demon Slayer Infinity Castle trilogy dates announced</span>
+          <span class="text-white/10">◆</span>
+          <span>Spy x Family Season 3 gets October 2025 window</span>
+          <span class="text-white/10">◆</span>
+          <span class="inline-flex items-center gap-2"><span class="pulse-dot"></span> Jujutsu Kaisen manga concludes after 4-year serialization</span>
+          <span class="text-white/10">◆</span>
+          <span>Chainsaw Man Season 2 confirmed for Fall 2025</span>
+          <span class="text-white/10">◆</span>
+          <span>Studio MAPPA reveals new original anime project</span>
+          <span class="text-white/10">◆</span>
+          <span>One Piece anime reaches Episode 1100</span>
+          <span class="text-white/10">◆</span>
+          <span>Demon Slayer Infinity Castle trilogy dates announced</span>
+          <span class="text-white/10">◆</span>
+          <span>Spy x Family Season 3 gets October 2025 window</span>
+          <span class="text-white/10">◆</span>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Nav -->
+  <header class="sticky top-0 z-30 glass-strong">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg border border-white/20 flex items-center justify-center">
+            <span class="font-bold text-sm">AI</span>
+          </div>
+          <span class="text-xl font-bold tracking-tight hidden sm:block">Ani Intellectual</span>
+        </div>
+        <nav class="hidden md:flex items-center gap-8">
+          <a href="#" class="nav-link active text-white text-sm font-medium">Home</a>
+          <a href="#news" class="nav-link text-white/40 text-sm font-medium">News</a>
+          <a href="#reviews" class="nav-link text-white/40 text-sm font-medium">Reviews</a>
+          <a href="#seasonal" class="nav-link text-white/40 text-sm font-medium">Seasonal</a>
+          <a href="#manga" class="nav-link text-white/40 text-sm font-medium">Manga</a>
+        </nav>
+        <div class="flex items-center gap-2">
+          <button onclick="toggleSearch()" class="p-2 rounded-lg hover:bg-white/5 transition-colors" title="Search (Ctrl+K)">
+            <i data-lucide="search" class="w-4 h-4 text-white/40"></i>
+          </button>
+          <button onclick="toggleBookmarks()" class="p-2 rounded-lg hover:bg-white/5 transition-colors relative" title="Bookmarks">
+            <i data-lucide="bookmark" class="w-4 h-4 text-white/40"></i>
+            <span id="bookmarkCount" class="absolute -top-0.5 -right-0.5 w-4 h-4 bg-white rounded-full text-[9px] font-bold text-black flex items-center justify-center hidden">0</span>
+          </button>
+          <button onclick="toggleMobile()" class="md:hidden p-2 rounded-lg hover:bg-white/5 transition-colors">
+            <i data-lucide="menu" class="w-5 h-5 text-white/50"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-4">
+    <div class="hero-visual h-[400px] sm:h-[480px] lg:h-[520px] cursor-pointer group anime-visual vis-demon" onclick="showToast('Opening full article...')">
+      <span class="kanji-bg" style="font-size:200px; right:-20px; bottom:-30px;">鬼</span>
+      <span class="kanji-bg-sm" style="top:20px; left:20px; font-size:40px; color:rgba(255,255,255,0.04);">無限城</span>
+      <div class="lines"></div>
+      <div class="geo-circle" style="width:300px;height:300px;top:-80px;right:-60px;"></div>
+      <div class="geo-circle" style="width:180px;height:180px;bottom:60px;right:40px;"></div>
+      <div class="geo-line" style="width:1px;height:100%;left:30%;top:0;"></div>
+      <div class="geo-cross" style="top:30px;right:80px;"></div>
+      <div class="gradient-overlay"></div>
+      <div class="absolute bottom-0 left-0 right-0 p-6 sm:p-8 lg:p-10 z-10">
+        <div class="flex items-center gap-3 mb-3">
+          <span class="tag tag-hot">Trending</span>
+          <span class="dim text-xs">•</span>
+          <span class="muted text-xs">June 28, 2025</span>
+          <span class="dim text-xs">•</span>
+          <span class="muted text-xs">5 min read</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl lg:text-[2.5rem] font-bold leading-tight mb-3 max-w-3xl group-hover:text-white/90 transition-colors tracking-tight">
+          Demon Slayer: Infinity Castle Arc Trilogy Gets Official 2026 Release Timeline
+        </h1>
+        <p class="text-white/35 text-sm sm:text-base max-w-2xl leading-relaxed hidden sm:block">
+          Ufotable confirms the highly anticipated trilogy adapting the final arc will begin its theatrical run with the first film in April 2026.
+        </p>
+        <div class="flex items-center gap-4 mt-4">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-full border border-white/15 flex items-center justify-center text-[10px] font-bold">YT</div>
+            <span class="muted text-xs">Yuki Tanaka</span>
+          </div>
+          <button onclick="event.stopPropagation(); bookmarkArticle('demon-slayer-trilogy')" class="flex items-center gap-1.5 text-white/30 hover:text-white transition-colors text-xs">
+            <i data-lucide="bookmark" class="w-3.5 h-3.5"></i> Save
+          </button>
+          <button onclick="event.stopPropagation(); shareArticle()" class="flex items-center gap-1.5 text-white/30 hover:text-white transition-colors text-xs">
+            <i data-lucide="share-2" class="w-3.5 h-3.5"></i> Share
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Category Filter -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+    <div class="flex items-center gap-2 overflow-x-auto pb-1">
+      <button class="category-btn active text-xs font-semibold px-4 py-2 rounded-full border border-white/10 whitespace-nowrap" onclick="filterCategory(this, 'all')">All News</button>
+      <button class="category-btn text-xs font-semibold px-4 py-2 rounded-full border border-white/10 text-white/40 whitespace-nowrap" onclick="filterCategory(this, 'anime')">Anime</button>
+      <button class="category-btn text-xs font-semibold px-4 py-2 rounded-full border border-white/10 text-white/40 whitespace-nowrap" onclick="filterCategory(this, 'manga')">Manga</button>
+      <button class="category-btn text-xs font-semibold px-4 py-2 rounded-full border border-white/10 text-white/40 whitespace-nowrap" onclick="filterCategory(this, 'industry')">Industry</button>
+      <button class="category-btn text-xs font-semibold px-4 py-2 rounded-full border border-white/10 text-white/40 whitespace-nowrap" onclick="filterCategory(this, 'reviews')">Reviews</button>
+    </div>
+  </section>
+
+  <!-- Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+
+      <!-- Articles -->
+      <div class="lg:col-span-8">
+        <div id="news" class="flex items-center gap-3 mb-5">
+          <h2 class="text-lg font-semibold tracking-tight">Latest News</h2>
+          <div class="flex-1 line-grad"></div>
+        </div>
+
+        <div id="articlesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+          <!-- Card 1: Chainsaw Man -->
+          <article class="fade-up card-hover glass rounded-xl overflow-hidden cursor-pointer article-card" data-category="anime" onclick="showToast('Opening: Chainsaw Man S2...')">
+            <div class="relative h-44 anime-visual vis-chainsaw card-visual">
+              <span class="kanji-bg-sm">電鋸</span>
+              <div class="lines"></div>
+              <div class="geo-circle" style="width:120px;height:120px;top:-30px;right:-20px;"></div>
+              <div class="geo-line" style="width:60px;height:1px;bottom:20px;left:15px;"></div>
+              <div class="geo-cross" style="top:15px;left:15px;"></div>
+              <div class="gradient-overlay"></div>
+              <div class="absolute top-3 left-3 z-10"><span class="tag tag-new">New</span></div>
+            </div>
+            <div class="p-4">
+              <div class="flex items-center gap-2 mb-2">
+                <span class="dim text-[10px] uppercase tracking-widest font-medium">Anime</span>
+                <span class="faint">•</span>
+                <span class="dim text-[10px]">3h ago</span>
+              </div>
+              <h3 class="font-semibold text-sm leading-snug mb-2 hover:text-white/80 transition-colors">Chainsaw Man Season 2 Confirmed With New Studio And Fall 2025 Premiere</h3>
+              <p class="text-white/30 text-xs leading-relaxed line-clamp-2">MAPPA hands off production to a new studio as the second season adapts the Academy Arc.</p>
+              <div class="flex items-center justify-between mt-3 pt-3 border-t border-white/5">
+                <div class="flex items-center gap-2">
+                  <div class="w-5 h-5 rounded-full border border-white/10 flex items-center justify-center text-[7px] font-bold">RK</div>
+                  <span class="dim text-[10px]">Riku Kato</span>
+                </div>
+                <button onclick="event.stopPropagation(); bookmarkArticle('chainsaw-s2')" class="text-white/20 hover:text-white transition-colors"><i data-lucide="bookmark" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 2: JJK -->
+          <article class="fade-up card-hover glass rounded-xl overflow-hidden cursor-pointer article-card" data-category="manga" onclick="showToast('Opening: JJK Finale...')">
+            <div class="relative h-44 anime-visual vis-jjk card-visual">
+              <span class="kanji-bg-sm">呪術</span>
+              <div class="lines"></div>
+              <div class="geo-circle" style="width:100px;height:100px;bottom:-20px;left:-20px;"></div>
+              <div class="geo-line" style="width:1px;height:80%;right:25%;top:10%;"></div>
+              <div class="gradient-overlay"></div>
+              <div class="absolute top-3 left-3 z-10"><span class="tag tag-hot">Trending</span></div>
+            </div>
+            <div class="p-4">
+              <div class="flex items-center gap-2 mb-2">
+                <span class="dim text-[10px] uppercase tracking-widest font-medium">Manga</span>
+                <span class="faint">•</span>
+                <span class="dim text-[10px]">6h ago</span>
+              </div>
+              <h3 class="font-semibold text-sm leading-snug mb-2 hover:text-white/80 transition-colors">Jujutsu Kaisen Manga Finale: Gege Akutami's Final Message And Legacy</h3>
+              <p class="text-white/30 text-xs leading-relaxed line-clamp-2">The manga concludes Chapter 271 with an emotional finale that has divided the fanbase.</p>
+              <div class="flex items-center justify-between mt-3 pt-3 border-t border-white/5">
+                <div class="flex items-center gap-2">
+                  <div class="w-5 h-5 rounded-full border border-white/10 flex items-center justify-center text-[7px] font-bold">SM</div>
+                  <span class="dim text-[10px]">Saki Mori</span>
+                </div>
+                <button onclick="event.stopPropagation(); bookmarkArticle('jjk-finale')" class="text-white/20 hover:text-white transition-colors"><i data-lucide="bookmark" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 3: MAPPA -->
+          <article class="fade-up card-hover glass rounded-xl overflow-hidden cursor-pointer article-card" data-category="industry" onclick="showToast('Opening: MAPPA New Project...')">
+            <div class="relative h-44 anime-visual vis-mappa card-visual">
+              <span class="kanji-bg-sm" style="font-size:60px;">MAPPA</span>
+              <div class="lines"></div>
+              <div class="geo-circle" style="width:140px;height:140px;top:-40px;left:-30px;"></div>
+              <div class="geo-circle" style="width:80px;height:80px;bottom:10px;right:20px;"></div>
+              <div class="gradient-overlay"></div>
+              <div class="absolute top-3 left-3 z-10"><span class="tag tag-industry">Industry</span></div>
+            </div>
+            <div class="p-4">
+              <div class="flex items-center gap-2 mb-2">
+                <span class="dim text-[10px] uppercase tracking-widest font-medium">Industry</span>
+                <span class="faint">•</span>
+                <span class="dim text-[10px]">8h ago</span>
+              </div>
+              <h3 class="font-semibold text-sm leading-snug mb-2 hover:text-white/80 transition-colors">MAPPA Announces Original Anime With Legendary Director At Anime Expo 2025</h3>
+              <p class="text-white/30 text-xs leading-relaxed line-clamp-2">The studio reveals an ambitious original project that could redefine its creative direction.</p>
+              <div class="flex items-center justify-between mt-3 pt-3 border-t border-white/5">
+                <div class="flex items-center gap-2">
+                  <div class="w-5 h-5 rounded-full border border-white/10 flex items-center justify-center text-[7px] font-bold">KH</div>
+                  <span class="dim text-[10px]">Kenji Hayashi</span>
+                </div>
+                <button onclick="event.stopPropagation(); bookmarkArticle('mappa-original')" class="text-white/20 hover:text-white transition-colors"><i data-lucide="bookmark" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 4: One Piece -->
+          <article class="fade-up card-hover glass rounded-xl overflow-hidden cursor-pointer article-card" data-category="anime" onclick="showToast('Opening: One Piece 1100...')">
+            <div class="relative h-44 anime-visual vis-onepiece card-visual">
+              <span class="kanji-bg-sm" style="font-size:90px;">海賊</span>
+              <div class="lines"></div>
+              <div class="geo-line" style="width:100%;height:1px;top:40%;left:0;"></div>
+              <div class="geo-cross" style="bottom:20px;right:20px;"></div>
+              <div class="geo-circle" style="width:60px;height:60px;top:15px;right:15px;"></div>
+              <div class="gradient-overlay"></div>
+            </div>
+            <div class="p-4">
+              <div class="flex items-center gap-2 mb-2">
+                <span class="dim text-[10px] uppercase tracking-widest font-medium">Anime</span>
+                <span class="faint">•</span>
+                <span class="dim text-[10px]">12h ago</span>
+              </div>
+              <h3 class="font-semibold text-sm leading-snug mb-2 hover:text-white/80 transition-colors">One Piece Episode 1100: Egghead Arc Reaches New Animation Heights</h3>
+              <p class="text-white/30 text-xs leading-relaxed line-clamp-2">Toei Animation pulls out all stops with feature-quality animation and extended runtime.</p>
+              <div class="flex items-center justify-between mt-3 pt-3 border-t border-white/5">
+                <div class="flex items-center gap-2">
+                  <div class="w-5 h-5 rounded-full border border-white/10 flex items-center justify-center text-[7px] font-bold">AN</div>
+                  <span class="dim text-[10px]">Aoi Nakamura</span>
+                </div>
+                <button onclick="event.stopPropagation(); bookmarkArticle('onepiece-1100')" class="text-white/20 hover:text-white transition-colors"><i data-lucide="bookmark" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 5: Frieren -->
+          <article class="fade-up card-hover glass rounded-xl overflow-hidden cursor-pointer article-card" data-category="reviews" onclick="showToast('Opening: Frieren Review...')">
+            <div class="relative h-44 anime-visual vis-frieren card-visual">
+              <span class="kanji-bg-sm">葬送</span>
+              <div class="lines"></div>
+              <div class="geo-circle" style="width:200px;height:200px;top:-60px;right:-50px;border-color:rgba(255,255,255,0.03);"></div>
+              <div class="geo-line" style="width:40px;height:1px;bottom:30px;left:20px;"></div>
+              <div class="gradient-overlay"></div>
+              <div class="absolute top-3 left-3 z-10"><span class="tag tag-review">Review</span></div>
+            </div>
+            <div class="p-4">
+              <div class="flex items-center gap-2 mb-2">
+                <span class="dim text-[10px] uppercase tracking-widest font-medium">Review</span>
+                <span class="faint">•</span>
+                <span class="dim text-[10px]">1d ago</span>
+              </div>
+              <h3 class="font-semibold text-sm leading-snug mb-2 hover:text-white/80 transition-colors">Frieren: Beyond Journey's End — Redefining Fantasy Anime</h3>
+              <p class="text-white/30 text-xs leading-relaxed line-clamp-2">How Madhouse's masterpiece subverts fantasy tropes to deliver something profoundly human.</p>
+              <div class="flex items-center justify-between mt-3 pt-3 border-t border-white/5">
+                <div class="flex items-center gap-2">
+                  <div class="w-5 h-5 rounded-full border border-white/10 flex items-center justify-center text-[7px] font-bold">ML</div>
+                  <span class="dim text-[10px]">Mai Lin</span>
+                </div>
+                <button onclick="event.stopPropagation(); bookmarkArticle('frieren-review')" class="text-white/20 hover:text-white transition-colors"><i data-lucide="bookmark" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 6: Oshi no Ko -->
+          <article class="fade-up card-hover glass rounded-xl overflow-hidden cursor-pointer article-card" data-category="manga" onclick="showToast('Opening: Oshi no Ko...')">
+            <div class="relative h-44 anime-visual vis-oshinoko card-visual">
+              <span class="kanji-bg-sm" style="font-size:70px;">推し</span>
+              <div class="lines"></div>
+              <div class="geo-circle" style="width:90px;height:90px;top:-20px;left:30%;"></div>
+              <div class="geo-line" style="width:1px;height:60%;left:40%;bottom:0;"></div>
+              <div class="gradient-overlay"></div>
+              <div class="absolute top-3 left-3 z-10"><span class="tag tag-manga">Manga</span></div>
+            </div>
+            <div class="p-4">
+              <div class="flex items-center gap-2 mb-2">
+                <span class="dim text-[10px] uppercase tracking-widest font-medium">Manga</span>
+                <span class="faint">•</span>
+                <span class="dim text-[10px]">1d ago</span>
+              </div>
+              <h3 class="font-semibold text-sm leading-snug mb-2 hover:text-white/80 transition-colors">Oshi no Ko Ending Explained: Aka Akasaka's Controversial Final Chapters</h3>
+              <p class="text-white/30 text-xs leading-relaxed line-clamp-2">Breaking down the thematic conclusions of the entertainment industry saga.</p>
+              <div class="flex items-center justify-between mt-3 pt-3 border-t border-white/5">
+                <div class="flex items-center gap-2">
+                  <div class="w-5 h-5 rounded-full border border-white/10 flex items-center justify-center text-[7px] font-bold">TS</div>
+                  <span class="dim text-[10px]">Taro Suzuki</span>
+                </div>
+                <button onclick="event.stopPropagation(); bookmarkArticle('oshinoko-end')" class="text-white/20 hover:text-white transition-colors"><i data-lucide="bookmark" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+          </article>
+
+        </div>
+
+        <div class="flex justify-center mt-10">
+          <button onclick="loadMore()" class="px-8 py-3 rounded-full border border-white/10 text-sm font-medium text-white/40 hover:text-white hover:border-white/25 hover:bg-white/5 transition-all duration-300">
+            Load More Articles
+          </button>
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <aside class="lg:col-span-4 space-y-5">
+
+        <!-- Trending -->
+        <div class="glass rounded-xl p-5 fade-up">
+          <div class="flex items-center gap-2 mb-4">
+            <i data-lucide="trending-up" class="w-4 h-4 text-white/50"></i>
+            <h3 class="font-semibold text-sm tracking-tight">Trending Now</h3>
+          </div>
+          <div class="space-y-0.5">
+            <div class="sidebar-item py-3 px-3 rounded-r-lg cursor-pointer" onclick="showToast('Opening trending article...')">
+              <div class="flex gap-3">
+                <span class="text-2xl font-bold text-white/8 leading-none mt-0.5" style="color:rgba(255,255,255,0.08)">01</span>
+                <div>
+                  <p class="text-sm font-medium leading-snug hover:text-white/80 transition-colors">Solo Leveling S2 Finale Breaks Crunchyroll Records</p>
+                  <span class="text-white/20 text-[10px] mt-1 block">12.4K views • 2h ago</span>
+                </div>
+              </div>
+            </div>
+            <div class="sidebar-item py-3 px-3 rounded-r-lg cursor-pointer" onclick="showToast('Opening trending article...')">
+              <div class="flex gap-3">
+                <span class="text-2xl font-bold leading-none mt-0.5" style="color:rgba(255,255,255,0.08)">02</span>
+                <div>
+                  <p class="text-sm font-medium leading-snug hover:text-white/80 transition-colors">Vinland Saga Creator Announces New Historical Manga</p>
+                  <span class="text-white/20 text-[10px] mt-1 block">9.8K views • 4h ago</span>
+                </div>
+              </div>
+            </div>
+            <div class="sidebar-item py-3 px-3 rounded-r-lg cursor-pointer" onclick="showToast('Opening trending article...')">
+              <div class="flex gap-3">
+                <span class="text-2xl font-bold leading-none mt-0.5" style="color:rgba(255,255,255,0.08)">03</span>
+                <div>
+                  <p class="text-sm font-medium leading-snug hover:text-white/80 transition-colors">Dandadan Anime Renewed For Season 3</p>
+                  <span class="text-white/20 text-[10px] mt-1 block">8.2K views • 5h ago</span>
+                </div>
+              </div>
+            </div>
+            <div class="sidebar-item py-3 px-3 rounded-r-lg cursor-pointer" onclick="showToast('Opening trending article...')">
+              <div class="flex gap-3">
+                <span class="text-2xl font-bold leading-none mt-0.5" style="color:rgba(255,255,255,0.08)">04</span>
+                <div>
+                  <p class="text-sm font-medium leading-snug hover:text-white/80 transition-colors">Kaiju No. 8 S2 Reveals Key Visual And New Cast</p>
+                  <span class="text-white/20 text-[10px] mt-1 block">7.1K views • 7h ago</span>
+                </div>
+              </div>
+            </div>
+            <div class="sidebar-item py-3 px-3 rounded-r-lg cursor-pointer" onclick="showToast('Opening trending article...')">
+              <div class="flex gap-3">
+                <span class="text-2xl font-bold leading-none mt-0.5" style="color:rgba(255,255,255,0.08)">05</span>
+                <div>
+                  <p class="text-sm font-medium leading-snug hover:text-white/80 transition-colors">Crunchyroll Merger Complete — What Changes</p>
+                  <span class="text-white/20 text-[10px] mt-1 block">6.5K views • 9h ago</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Seasonal -->
+        <div id="seasonal" class="glass rounded-xl p-5 fade-up">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <i data-lucide="calendar" class="w-4 h-4 text-white/40"></i>
+              <h3 class="font-semibold text-sm tracking-tight">Summer 2025</h3>
+            </div>
+            <span class="text-[10px] text-white/20 uppercase tracking-widest">Seasonal</span>
+          </div>
+          <div class="space-y-2">
+            <div class="flex items-center gap-3 p-2 rounded-lg hover:bg-white/[0.03] transition-colors cursor-pointer group" onclick="showToast('Opening seasonal page...')">
+              <span class="text-xs font-bold text-white/10 w-4 text-center">1</span>
+              <div class="w-10 h-10 rounded-lg anime-visual vis-solo flex-shrink-0 flex items-center justify-center">
+                <span style="font-size:18px; color:rgba(255,255,255,0.1); font-weight:700;">Solo</span>
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="text-xs font-medium truncate group-hover:text-white/80 transition-colors">Solo Leveling S2</p>
+                <div class="flex items-center gap-1 mt-0.5">
+                  <i data-lucide="star" class="w-2.5 h-2.5 text-white/50 fill-white/50"></i>
+                  <span class="text-[10px] text-white/30">9.1</span>
+                </div>
+              </div>
+              <span class="tag tag-hot text-[7px]">#1</span>
+            </div>
+            <div class="flex items-center gap-3 p-2 rounded-lg hover:bg-white/[0.03] transition-colors cursor-pointer group" onclick="showToast('Opening seasonal page...')">
+              <span class="text-xs font-bold text-white/10 w-4 text-center">2</span>
+              <div class="w-10 h-10 rounded-lg anime-visual vis-dandadan flex-shrink-0 flex items-center justify-center">
+                <span style="font-size:12px; color:rgba(255,255,255,0.1); font-weight:700;">ダンダダン</span>
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="text-xs font-medium truncate group-hover:text-white/80 transition-colors">Dandadan S2</p>
+                <div class="flex items-center gap-1 mt-0.5">
+                  <i data-lucide="star" class="w-2.5 h-2.5 text-white/50 fill-white/50"></i>
+                  <span class="text-[10px] text-white/30">8.9</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 p-2 rounded-lg hover:bg-white/[0.03] transition-colors cursor-pointer group" onclick="showToast('Opening seasonal page...')">
+              <span class="text-xs font-bold text-white/10 w-4 text-center">3</span>
+              <div class="w-10 h-10 rounded-lg anime-visual vis-onepiece flex-shrink-0 flex items-center justify-center">
+                <span style="font-size:14px; color:rgba(255,255,255,0.1); font-weight:700;">BL</span>
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="text-xs font-medium truncate group-hover:text-white/80 transition-colors">Blue Lock S3</p>
+                <div class="flex items-center gap-1 mt-0.5">
+                  <i data-lucide="star" class="w-2.5 h-2.5 text-white/50 fill-white/50"></i>
+                  <span class="text-[10px] text-white/30">8.7</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 p-2 rounded-lg hover:bg-white/[0.03] transition-colors cursor-pointer group" onclick="showToast('Opening seasonal page...')">
+              <span class="text-xs font-bold text-white/10 w-4 text-center">4</span>
+              <div class="w-10 h-10 rounded-lg anime-visual vis-mappa flex-shrink-0 flex items-center justify-center">
+                <span style="font-size:11px; color:rgba(255,255,255,0.1); font-weight:700;">坂本</span>
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="text-xs font-medium truncate group-hover:text-white/80 transition-colors">Sakamoto Days S2</p>
+                <div class="flex items-center gap-1 mt-0.5">
+                  <i data-lucide="star" class="w-2.5 h-2.5 text-white/50 fill-white/50"></i>
+                  <span class="text-[10px] text-white/30">8.5</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 p-2 rounded-lg hover:bg-white/[0.03] transition-colors cursor-pointer group" onclick="showToast('Opening seasonal page...')">
+              <span class="text-xs font-bold text-white/10 w-4 text-center">5</span>
+              <div class="w-10 h-10 rounded-lg anime-visual vis-jjk flex-shrink-0 flex items-center justify-center">
+                <span style="font-size:11px; color:rgba(255,255,255,0.1); font-weight:700;">風鈴</span>
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="text-xs font-medium truncate group-hover:text-white/80 transition-colors">Wind Breaker S2</p>
+                <div class="flex items-center gap-1 mt-0.5">
+                  <i data-lucide="star" class="w-2.5 h-2.5 text-white/50 fill-white/50"></i>
+                  <span class="text-[10px] text-white/30">8.3</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Newsletter -->
+        <div class="glass rounded-xl p-5 fade-up relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 rounded-bl-full" style="background:rgba(255,255,255,0.02);"></div>
+          <div class="relative">
+            <div class="flex items-center gap-2 mb-2">
+              <i data-lucide="mail" class="w-4 h-4 text-white/30"></i>
+              <h3 class="font-semibold text-sm tracking-tight">Weekly Digest</h3>
+            </div>
+            <p class="text-white/25 text-xs leading-relaxed mb-4">Top anime news and analysis every Friday.</p>
+            <div class="flex gap-2">
+              <input id="emailInput" type="email" placeholder="your@email.com"
+                class="flex-1 bg-white/[0.03] border border-white/8 rounded-lg px-3 py-2.5 text-xs outline-none focus:border-white/20 transition-colors placeholder:text-white/15" style="border-color:rgba(255,255,255,0.08)">
+              <button onclick="subscribeEmail()" class="px-4 py-2.5 bg-white rounded-lg text-xs font-semibold text-black hover:bg-white/90 transition-colors">
+                Join
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="glass rounded-xl p-5 fade-up">
+          <h3 class="font-semibold text-sm mb-4 tracking-tight">This Season</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-white/[0.02] rounded-lg p-3 text-center">
+              <p class="text-xl font-bold text-white">47</p>
+              <p class="text-[10px] text-white/20 mt-1 uppercase tracking-wider">New Anime</p>
+            </div>
+            <div class="bg-white/[0.02] rounded-lg p-3 text-center">
+              <p class="text-xl font-bold text-white">12</p>
+              <p class="text-[10px] text-white/20 mt-1 uppercase tracking-wider">Sequels</p>
+            </div>
+            <div class="bg-white/[0.02] rounded-lg p-3 text-center">
+              <p class="text-xl font-bold text-white">8.4</p>
+              <p class="text-[10px] text-white/20 mt-1 uppercase tracking-wider">Avg Score</p>
+            </div>
+            <div class="bg-white/[0.02] rounded-lg p-3 text-center">
+              <p class="text-xl font-bold text-white">3</p>
+              <p class="text-[10px] text-white/20 mt-1 uppercase tracking-wider">Originals</p>
+            </div>
+          </div>
+        </div>
+
+      </aside>
+    </div>
+
+    <!-- Reviews -->
+    <div id="reviews" class="mt-16">
+      <div class="flex items-center gap-3 mb-5">
+        <h2 class="text-lg font-semibold tracking-tight">Latest Reviews</h2>
+        <div class="flex-1 line-grad"></div>
+        <a href="#" class="text-xs text-white/30 hover:text-white/60 transition-colors">View All →</a>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="fade-up card-hover glass rounded-xl overflow-hidden cursor-pointer" onclick="showToast('Opening review...')">
+          <div class="relative h-36 anime-visual vis-frieren card-visual">
+            <span class="kanji-bg-sm" style="font-size:70px;">フリーレン</span>
+            <div class="lines"></div>
+            <div class="geo-circle" style="width:100px;height:100px;top:-30px;right:-20px;"></div>
+            <div class="gradient-overlay"></div>
+            <div class="absolute top-3 right-3 z-10 glass-strong rounded-lg px-2.5 py-1 flex items-center gap-1">
+              <i data-lucide="star" class="w-3 h-3 text-white/70 fill-white/70"></i>
+              <span class="text-xs font-bold">9.6</span>
+            </div>
+          </div>
+          <div class="p-4">
+            <span class="tag tag-review mb-2 inline-block">Review</span>
+            <h3 class="font-semibold text-sm leading-snug">Frieren: Beyond Journey's End</h3>
+            <p class="text-white/25 text-xs mt-2 line-clamp-2">A masterclass in storytelling that uses fantasy to explore memory, time, and human connection.</p>
+          </div>
+        </div>
+        <div class="fade-up card-hover glass rounded-xl overflow-hidden cursor-pointer" onclick="showToast('Opening review...')">
+          <div class="relative h-36 anime-visual vis-solo card-visual">
+            <span class="kanji-bg-sm" style="font-size:60px;">俺だけ</span>
+            <div class="lines"></div>
+            <div class="geo-line" style="width:1px;height:80%;left:50%;top:10%;"></div>
+            <div class="gradient-overlay"></div>
+            <div class="absolute top-3 right-3 z-10 glass-strong rounded-lg px-2.5 py-1 flex items-center gap-1">
+              <i data-lucide="star" class="w-3 h-3 text-white/70 fill-white/70"></i>
+              <span class="text-xs font-bold">8.8</span>
+            </div>
+          </div>
+          <div class="p-4">
+            <span class="tag tag-review mb-2 inline-block">Review</span>
+            <h3 class="font-semibold text-sm leading-snug">Solo Leveling: ReAwakening</h3>
+            <p class="text-white/25 text-xs mt-2 line-clamp-2">Stunning animation delivers on its promise, though the story occasionally stumbles under ambition.</p>
+          </div>
+        </div>
+        <div class="fade-up card-hover glass rounded-xl overflow-hidden cursor-pointer" onclick="showToast('Opening review...')">
+          <div class="relative h-36 anime-visual vis-dandadan card-visual">
+            <span class="kanji-bg-sm" style="font-size:55px;">ダンダダン</span>
+            <div class="lines"></div>
+            <div class="geo-circle" style="width:70px;height:70px;bottom:-15px;left:-15px;"></div>
+            <div class="geo-cross" style="top:20px;left:20px;"></div>
+            <div class="gradient-overlay"></div>
+            <div class="absolute top-3 right-3 z-10 glass-strong rounded-lg px-2.5 py-1 flex items-center gap-1">
+              <i data-lucide="star" class="w-3 h-3 text-white/70 fill-white/70"></i>
+              <span class="text-xs font-bold">9.0</span>
+            </div>
+          </div>
+          <div class="p-4">
+            <span class="tag tag-review mb-2 inline-block">Review</span>
+            <h3 class="font-semibold text-sm leading-snug">Dandadan</h3>
+            <p class="text-white/25 text-xs mt-2 line-clamp-2">Science SARU's wildest ride blends supernatural horror, comedy, and genuine heart.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Manga -->
+    <div id="manga" class="mt-16">
+      <div class="flex items-center gap-3 mb-5">
+        <h2 class="text-lg font-semibold tracking-tight">Manga Highlights</h2>
+        <div class="flex-1 line-grad"></div>
+        <a href="#" class="text-xs text-white/30 hover:text-white/60 transition-colors">View All →</a>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="fade-up card-hover glass rounded-xl overflow-hidden cursor-pointer group" onclick="showToast('Opening manga page...')">
+          <div class="h-44 anime-visual vis-onepiece card-visual">
+            <span class="kanji-bg-sm" style="font-size:80px;">ワンピ</span>
+            <div class="lines"></div>
+            <div class="geo-circle" style="width:80px;height:80px;top:-20px;right:-10px;"></div>
+            <div class="gradient-overlay"></div>
+          </div>
+          <div class="p-3">
+            <span class="tag tag-manga mb-1.5 inline-block">Manga</span>
+            <h3 class="text-sm font-semibold group-hover:text-white/80 transition-colors">One Piece</h3>
+            <p class="text-white/20 text-[10px] mt-1">Ch. 1123 • Ongoing</p>
+          </div>
+        </div>
+        <div class="fade-up card-hover glass rounded-xl overflow-hidden cursor-pointer group" onclick="showToast('Opening manga page...')">
+          <div class="h-44 anime-visual vis-jjk card-visual">
+            <span class="kanji-bg-sm" style="font-size:70px;">ヒロアカ</span>
+            <div class="lines"></div>
+            <div class="geo-line" style="width:100%;height:1px;top:50%;left:0;"></div>
+            <div class="gradient-overlay"></div>
+          </div>
+          <div class="p-3">
+            <span class="tag tag-manga mb-1.5 inline-block">Manga</span>
+            <h3 class="text-sm font-semibold group-hover:text-white/80 transition-colors">My Hero Academia</h3>
+            <p class="text-white/20 text-[10px] mt-1">Ch. 430 • Final Arc</p>
+          </div>
+        </div>
+        <div class="fade-up card-hover glass rounded-xl overflow-hidden cursor-pointer group" onclick="showToast('Opening manga page...')">
+          <div class="h-44 anime-visual vis-chainsaw card-visual">
+            <span class="kanji-bg-sm" style="font-size:80px;">チェンソ</span>
+            <div class="lines"></div>
+            <div class="geo-circle" style="width:60px;height:60px;bottom:10px;right:10px;"></div>
+            <div class="geo-cross" style="top:15px;right:40px;"></div>
+            <div class="gradient-overlay"></div>
+          </div>
+          <div class="p-3">
+            <span class="tag tag-manga mb-1.5 inline-block">Manga</span>
+            <h3 class="text-sm font-semibold group-hover:text-white/80 transition-colors">Chainsaw Man</h3>
+            <p class="text-white/20 text-[10px] mt-1">Ch. 185 • Ongoing</p>
+          </div>
+        </div>
+        <div class="fade-up card-hover glass rounded-xl overflow-hidden cursor-pointer group" onclick="showToast('Opening manga page...')">
+          <div class="h-44 anime-visual vis-mappa card-visual">
+            <span class="kanji-bg-sm" style="font-size:60px;">サカモト</span>
+            <div class="lines"></div>
+            <div class="geo-line" style="width:1px;height:70%;right:30%;top:15%;"></div>
+            <div class="gradient-overlay"></div>
+          </div>
+          <div class="p-3">
+            <span class="tag tag-manga mb-1.5 inline-block">Manga</span>
+            <h3 class="text-sm font-semibold group-hover:text-white/80 transition-colors">Sakamoto Days</h3>
+            <p class="text-white/20 text-[10px] mt-1">Ch. 195 • Ongoing</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/5">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-10">
+        <div>
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-8 h-8 rounded-lg border border-white/20 flex items-center justify-center">
+              <span class="font-bold text-sm">AI</span>
+            </div>
+            <span class="text-lg font-bold tracking-tight">Ani Intellectual</span>
+          </div>
+          <p class="text-white/20 text-xs leading-relaxed">Your curated source for anime news, reviews, and in-depth analysis with intellectual rigor.</p>
+        </div>
+        <div>
+          <h4 class="text-[10px] font-semibold uppercase tracking-widest text-white/30 mb-4">Content</h4>
+          <ul class="space-y-2.5">
+            <li><a href="#" class="text-sm text-white/20 hover:text-white/60 transition-colors">News</a></li>
+            <li><a href="#" class="text-sm text-white/20 hover:text-white/60 transition-colors">Reviews</a></li>
+            <li><a href="#" class="text-sm text-white/20 hover:text-white/60 transition-colors">Features</a></li>
+            <li><a href="#" class="text-sm text-white/20 hover:text-white/60 transition-colors">Interviews</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="text-[10px] font-semibold uppercase tracking-widest text-white/30 mb-4">Explore</h4>
+          <ul class="space-y-2.5">
+            <li><a href="#" class="text-sm text-white/20 hover:text-white/60 transition-colors">Seasonal Charts</a></li>
+            <li><a href="#" class="text-sm text-white/20 hover:text-white/60 transition-colors">Manga Tracker</a></li>
+            <li><a href="#" class="text-sm text-white/20 hover:text-white/60 transition-colors">Studio Profiles</a></li>
+            <li><a href="#" class="text-sm text-white/20 hover:text-white/60 transition-colors">Podcast</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="text-[10px] font-semibold uppercase tracking-widest text-white/30 mb-4">Connect</h4>
+          <div class="flex gap-2">
+            <a href="#" class="w-9 h-9 rounded-lg border border-white/8 flex items-center justify-center hover:bg-white/5 transition-colors" style="border-color:rgba(255,255,255,0.08)" onclick="event.preventDefault(); showToast('Opening Twitter...')">
+              <i data-lucide="twitter" class="w-4 h-4 text-white/30"></i>
+            </a>
+            <a href="#" class="w-9 h-9 rounded-lg border border-white/8 flex items-center justify-center hover:bg-white/5 transition-colors" style="border-color:rgba(255,255,255,0.08)" onclick="event.preventDefault(); showToast('Opening Discord...')">
+              <i data-lucide="message-circle" class="w-4 h-4 text-white/30"></i>
+            </a>
+            <a href="#" class="w-9 h-9 rounded-lg border border-white/8 flex items-center justify-center hover:bg-white/5 transition-colors" style="border-color:rgba(255,255,255,0.08)" onclick="event.preventDefault(); showToast('Opening YouTube...')">
+              <i data-lucide="youtube" class="w-4 h-4 text-white/30"></i>
+            </a>
+            <a href="#" class="w-9 h-9 rounded-lg border border-white/8 flex items-center justify-center hover:bg-white/5 transition-colors" style="border-color:rgba(255,255,255,0.08)" onclick="event.preventDefault(); showToast('Opening RSS...')">
+              <i data-lucide="rss" class="w-4 h-4 text-white/30"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="h-px bg-white/5 mb-6"></div>
+      <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
+        <p class="text-white/15 text-xs">© 2025 Ani Intellectual. All rights reserved.</p>
+        <div class="flex gap-4">
+          <a href="#" class="text-white/15 text-xs hover:text-white/40 transition-colors">Privacy</a>
+          <a href="#" class="text-white/15 text-xs hover:text-white/40 transition-colors">Terms</a>
+          <a href="#" class="text-white/15 text-xs hover:text-white/40 transition-colors">Contact</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+// ========== INTERACTIVE BACKGROUND (Black & White) ==========
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+let mouse = { x: -1000, y: -1000 };
+let particles = [];
+let petals = [];
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+document.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+
+class Particle {
+  constructor() { this.reset(); }
+  reset() {
+    this.x = Math.random() * canvas.width;
+    this.y = Math.random() * canvas.height;
+    this.size = Math.random() * 1.5 + 0.3;
+    this.speedX = (Math.random() - 0.5) * 0.25;
+    this.speedY = (Math.random() - 0.5) * 0.25;
+    this.baseOpacity = Math.random() * 0.2 + 0.03;
+    this.opacity = this.baseOpacity;
+  }
+  update() {
+    this.x += this.speedX;
+    this.y += this.speedY;
+    const dx = mouse.x - this.x, dy = mouse.y - this.y;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+    if (dist < 130) {
+      this.x -= dx * 0.006;
+      this.y -= dy * 0.006;
+      this.opacity = Math.min(0.5, this.opacity + 0.015);
+    } else {
+      this.opacity += (this.baseOpacity - this.opacity) * 0.01;
+    }
+    if (this.x < -10 || this.x > canvas.width+10 || this.y < -10 || this.y > canvas.height+10) this.reset();
+  }
+  draw() {
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(255,255,255,${this.opacity})`;
+    ctx.fill();
+  }
+}
+
+class Petal {
+  constructor() { this.reset(true); }
+  reset(init) {
+    this.x = Math.random() * canvas.width;
+    this.y = init ? Math.random() * canvas.height : -15 - Math.random() * 80;
+    this.size = Math.random() * 5 + 2.5;
+    this.speedY = Math.random() * 0.5 + 0.15;
+    this.speedX = (Math.random() - 0.5) * 0.3;
+    this.rotation = Math.random() * Math.PI * 2;
+    this.rotSpeed = (Math.random() - 0.5) * 0.02;
+    this.opacity = Math.random() * 0.06 + 0.015;
+    this.swingSpeed = Math.random() * 0.015 + 0.004;
+    this.phase = Math.random() * Math.PI * 2;
+    this.t = 0;
+  }
+  update() {
+    this.t++;
+    this.y += this.speedY;
+    this.x += this.speedX + Math.sin(this.t * this.swingSpeed + this.phase) * 0.3;
+    this.rotation += this.rotSpeed;
+    const dx = mouse.x - this.x, dy = mouse.y - this.y;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+    if (dist < 90) { this.x += (Math.random()-0.5)*1.5; this.y -= 0.8; }
+    if (this.y > canvas.height + 15) this.reset(false);
+  }
+  draw() {
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.rotation);
+    ctx.globalAlpha = this.opacity;
+    ctx.beginPath();
+    ctx.moveTo(0, -this.size);
+    ctx.bezierCurveTo(this.size*0.7, -this.size*0.5, this.size*0.7, this.size*0.3, 0, this.size);
+    ctx.bezierCurveTo(-this.size*0.7, this.size*0.3, -this.size*0.7, -this.size*0.5, 0, -this.size);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+}
+
+for (let i = 0; i < 70; i++) particles.push(new Particle());
+for (let i = 0; i < 12; i++) petals.push(new Petal());
+
+function drawConnections() {
+  for (let i = 0; i < particles.length; i++) {
+    for (let j = i+1; j < particles.length; j++) {
+      const dx = particles[i].x - particles[j].x, dy = particles[i].y - particles[j].y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < 100) {
+        ctx.beginPath();
+        ctx.moveTo(particles[i].x, particles[i].y);
+        ctx.lineTo(particles[j].x, particles[j].y);
+        ctx.strokeStyle = `rgba(255,255,255,${0.02 * (1 - dist/100)})`;
+        ctx.lineWidth = 0.4;
+        ctx.stroke();
+      }
+    }
+  }
+}
+
+function animate() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  particles.forEach(p => { p.update(); p.draw(); });
+  drawConnections();
+  petals.forEach(p => { p.update(); p.draw(); });
+  requestAnimationFrame(animate);
+}
+animate();
+
+// ========== SCROLL ANIMATIONS ==========
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('visible'); });
+}, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+
+// ========== SEARCH ==========
+function toggleSearch() {
+  const m = document.getElementById('searchModal');
+  m.classList.toggle('hidden'); m.classList.toggle('visible');
+  if (m.classList.contains('visible')) setTimeout(() => document.getElementById('searchInput').focus(), 100);
+}
+const searchData = [
+  { title: 'Chainsaw Man Season 2 Confirmed', cat: 'Anime' },
+  { title: 'Jujutsu Kaisen Manga Finale', cat: 'Manga' },
+  { title: 'MAPPA Original Anime Announcement', cat: 'Industry' },
+  { title: 'One Piece Episode 1100 Milestone', cat: 'Anime' },
+  { title: 'Frieren Beyond Journey\'s End Review', cat: 'Review' },
+  { title: 'Oshi no Ko Ending Explained', cat: 'Manga' },
+  { title: 'Solo Leveling S2 Finale Records', cat: 'Anime' },
+  { title: 'Vinland Saga New Manga', cat: 'Manga' },
+  { title: 'Dandadan Season 3 Renewal', cat: 'Anime' },
+  { title: 'Demon Slayer Infinity Castle Trilogy', cat: 'Anime' },
+  { title: 'Blue Lock Season 3', cat: 'Anime' },
+  { title: 'Sakamoto Days Season 2', cat: 'Anime' },
+  { title: 'Spy x Family Season 3', cat: 'Anime' },
+  { title: 'Crunchyroll Funimation Merger', cat: 'Industry' },
+  { title: 'Kaiju No 8 Season 2 Cast', cat: 'Anime' },
+];
+function handleSearch(q) {
+  const r = document.getElementById('searchResults'), e = document.getElementById('searchEmpty');
+  if (!q.trim()) { r.innerHTML=''; e.style.display='block'; e.textContent='Start typing to search...'; return; }
+  const f = searchData.filter(s => s.title.toLowerCase().includes(q.toLowerCase()));
+  e.style.display = f.length ? 'none' : 'block'; e.textContent = 'No results found.';
+  r.innerHTML = f.map(s => `<div class="flex items-center gap-3 p-3 rounded-lg hover:bg-white/5 cursor-pointer transition-colors" onclick="showToast('Opening: ${s.title}'); toggleSearch();"><i data-lucide="file-text" class="w-4 h-4 text-white/15 flex-shrink-0"></i><div class="flex-1 min-w-0"><p class="text-sm truncate">${s.title}</p><span class="text-[10px] text-white/20">${s.cat}</span></div><i data-lucide="arrow-right" class="w-3 h-3 text-white/15"></i></div>`).join('');
+  lucide.createIcons();
+}
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey||e.metaKey) && e.key==='k') { e.preventDefault(); toggleSearch(); }
+  if (e.key==='Escape') {
+    const m=document.getElementById('searchModal'); if(m.classList.contains('visible')) toggleSearch();
+    const mb=document.getElementById('mobileMenu'); if(mb.classList.contains('visible')) toggleMobile();
+  }
+});
+
+// ========== MOBILE ==========
+function toggleMobile() {
+  document.getElementById('mobileMenu').classList.toggle('hidden');
+  document.getElementById('mobileMenu').classList.toggle('visible');
+}
+
+// ========== BOOKMARKS ==========
+let bookmarks = new Set();
+function bookmarkArticle(id) {
+  if (bookmarks.has(id)) { bookmarks.delete(id); showToast('Removed from bookmarks'); }
+  else { bookmarks.add(id); showToast('Saved to bookmarks ★'); }
+  const c = document.getElementById('bookmarkCount');
+  if (bookmarks.size>0) { c.textContent=bookmarks.size; c.classList.remove('hidden'); }
+  else c.classList.add('hidden');
+}
+function toggleBookmarks() {
+  showToast(bookmarks.size ? `You have ${bookmarks.size} bookmarked article${bookmarks.size>1?'s':''}` : 'No bookmarks yet — save articles to read later!');
+}
+
+// ========== FILTER ==========
+function filterCategory(btn, cat) {
+  document.querySelectorAll('.category-btn').forEach(b => { b.classList.remove('active'); b.classList.add('text-white/40'); });
+  btn.classList.add('active'); btn.classList.remove('text-white/40');
+  document.querySelectorAll('.article-card').forEach(card => {
+    if (cat==='all' || card.dataset.category===cat) {
+      card.style.display=''; card.style.opacity='0'; card.style.transform='translateY(15px)';
+      setTimeout(() => { card.style.transition='all 0.4s ease'; card.style.opacity='1'; card.style.transform='translateY(0)'; }, 50);
+    } else card.style.display='none';
+  });
+}
+
+// ========== NEWSLETTER ==========
+function subscribeEmail() {
+  const i = document.getElementById('emailInput');
+  if (i.value && i.value.includes('@')) { showToast('Welcome aboard! Check your inbox ✉️'); i.value=''; }
+  else showToast('Please enter a valid email address');
+}
+
+// ========== SHARE ==========
+function shareArticle() {
+  if (navigator.share) navigator.share({ title:'Ani Intellectual', url:window.location.href });
+  else navigator.clipboard.writeText(window.location.href).then(() => showToast('Link copied to clipboard'));
+}
+
+function loadMore() { showToast('Loading more articles...'); }
+
+// ========== TOAST ==========
+function showToast(msg) {
+  const t = document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._to); t._to = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+lucide.createIcons();
+</script>
+</body>
+</html>
